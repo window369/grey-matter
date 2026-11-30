@@ -27,6 +27,7 @@ canvas{display:block;background:#000;border-radius:8px;box-shadow:0 0 40px #39ff
 .btn.on{background:#39ff7a40;border-color:#9fffbf}
 .btn.beam{border-color:#4fd8ff;color:#bff3ff}
 @media (pointer:coarse){#pad{display:flex}}
+#rot{position:absolute;top:10px;right:10px;z-index:4;display:none;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #7dff9a;background:#05030fcc;color:#c8ffd6;font:700 14px system-ui,sans-serif}
 #sup{position:absolute;inset:0;display:none;overflow:auto;background:#05030fee;padding:16px max(4vw,14px) 28px;box-sizing:border-box;z-index:5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 #sup.open{display:block}
 #sup .in{max-width:760px;margin:0 auto}
@@ -53,8 +54,15 @@ canvas{display:block;background:#000;border-radius:8px;box-shadow:0 0 40px #39ff
 </style>
 </head>
 <body>
+<noscript><p style="color:#fff;padding:20px">Grey Matter needs JavaScript switched on.</p></noscript>
+<script>
+window.__gmErr=function(msg){try{var d=document.getElementById('gmerr');if(!d){d=document.createElement('div');d.id='gmerr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#300;color:#fff;font:14px system-ui,sans-serif;padding:12px;word-break:break-word';document.body.appendChild(d)}
+d.textContent='Sorry, the game hit a problem on this device. Please screenshot this and send it to Yorkshire UFO Hunter: '+msg+' | '+navigator.userAgent}catch(e){}};
+window.addEventListener('error',function(e){window.__gmErr((e.message||'error')+' @'+(e.lineno||'?'))});
+</script>
 <div id="wrap">
   <canvas id="c"></canvas>
+  <button id="rot" type="button">↻ Play sideways (full screen)</button>
   <div id="sup" role="dialog" aria-label="Books and support"><div class="in">
     <div class="row" style="justify-content:space-between"><h2>BOOKS &amp; SUPPORT</h2><button class="close" id="supClose">✕ Back to game</button></div>
     <p class="lead">Grey Matter is free to play. If it made you laugh, a coffee keeps the saucer fuelled and more levels coming.</p>
@@ -76,7 +84,12 @@ const W=800,H=450,T=30,DPR=2;cv.width=W*DPR;cv.height=H*DPR;
 function fit(){const coarse=matchMedia('(pointer:coarse)').matches,land=innerWidth>innerHeight;
   const availH=innerHeight-(coarse&&!land?104:0)-8;const w=Math.min(innerWidth-8,availH*16/9);
   cv.style.width=w+'px';cv.style.height=w*9/16+'px';}
-addEventListener('resize',fit);fit();
+addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));fit();
+const rotBtn=document.getElementById('rot'),canFS=!!document.documentElement.requestFullscreen;
+async function goSideways(){try{if(!document.fullscreenElement&&canFS)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}setTimeout(fit,300)}
+rotBtn.addEventListener('click',e=>{e.stopPropagation();goSideways()});
+rotBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,pick=a=>a[Math.floor(Math.random()*a.length)];
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function circ(c,x,y,r,col){if(col)c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
@@ -118,6 +131,13 @@ document.querySelectorAll('.btn').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();canvasHold=1;initAudio();const r=cv.getBoundingClientRect();tapAt={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}});
 addEventListener('pointerup',()=>canvasHold=0);addEventListener('pointercancel',()=>canvasHold=0);
+if(!window.PointerEvent){/* older iPhones (iOS 12 and earlier) have no pointer events: use touch events instead */
+  document.querySelectorAll('.btn').forEach(b=>{const k=b.dataset.k;
+    b.addEventListener('touchstart',e=>{e.preventDefault();K[k]=1;b.classList.add('on');initAudio()},{passive:false});
+    const off=e=>{e.preventDefault();K[k]=0;b.classList.remove('on')};b.addEventListener('touchend',off,{passive:false});b.addEventListener('touchcancel',off,{passive:false})});
+  cv.addEventListener('touchstart',e=>{e.preventDefault();canvasHold=1;initAudio();const r=cv.getBoundingClientRect(),t=e.changedTouches[0];tapAt={x:(t.clientX-r.left)/r.width*W,y:(t.clientY-r.top)/r.height*H}},{passive:false});
+  addEventListener('touchend',()=>canvasHold=0);
+  const rb=document.getElementById('rot');if(rb)rb.addEventListener('touchstart',e=>e.stopPropagation());}
 
 /* ---------- sound ---------- */
 let AC=null;
@@ -314,7 +334,7 @@ function buildLevel(n){
       else if(r<0.57){gap(x,10);plat(x+1,10,2);plat(x+4,8,2);coins(x+4,7,2);plat(x+7,10,2);const af=c.foes.find(air);if(af&&R()<0.6)e(af,x+5,5);x+=12}
       else if(r<0.65&&np<3){portal(pid,x+1);col(x+4,10);portal(pid+1,x+7);pid+=2;np++;e('H',x+9);x+=12}
       else if(r<0.71&&np<3){portal(pid,x+1);gap(x+3,12);portal(pid+1,x+16);pid+=2;np++;x+=19}
-      else if(r<0.84){const h=ri(3,5);if(c.bump==='zig'){zig(x,h);x+=2*h+2}else{col(x+1,h);col(x+2,h);plat(x+5,11-h,3);set(x+6,11-h,'?');x+=9}place(foe(),x+1);x+=3}
+      else if(r<0.84){const h=ri(3,5);if(c.bump==='zig'){zig(x,h);x+=2*h+2}else{const th=Math.min(h,3);col(x+1,th);col(x+2,th);plat(x+5,11-th,3);set(x+6,11-th,'?');x+=9}place(foe(),x+1);x+=3}
       else{crowd(x,14,2+Math.round(d),1);plat(x+4,9,5,'?');set(x+5,9,'B');set(x+7,9,'B');x+=14}
       if(R()<0.12)e('T',x-2);
     }
@@ -849,7 +869,7 @@ function drawEnd(){spaceBG();const win=state==='win';
   rows.forEach((r,i)=>{txt(r[0],230,165+i*30,10,'#bff3ff','left');txt(String(r[1]),570,165+i*30,10,'#fff','right')});
   if(st>60&&frame%60<42)txt('TAP / SPACE FOR TITLE',W/2,405,10,'#ffd166');txt('ENJOYED IT? BOOKS & SUPPORT ARE ON THE TITLE SCREEN',W/2,432,7,'#c77dff')}
 
-function draw(){ctx.setTransform(DPR,0,0,DPR,0,0);
+function draw(){rotBtn.style.display=(canFS&&matchMedia('(pointer:coarse)').matches&&state==='title'&&innerHeight>innerWidth)?'block':'none';ctx.setTransform(DPR,0,0,DPR,0,0);
   if(state==='title')drawTitle();else if(state==='support')spaceBG();else if(state==='levels')drawLevels();else if(state==='codex')drawCodex();else if(state==='intro')drawIntro();
   else if(state==='level'||state==='dead'||state==='clear')drawLevel();else if(state==='exam')drawExam();else if(state==='warp')drawWarp();else drawEnd()}
 let last=performance.now(),acc=0;
