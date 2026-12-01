@@ -27,6 +27,7 @@ canvas{display:block;background:#000;border-radius:8px;box-shadow:0 0 40px #39ff
 .btn.on{background:#39ff7a40;border-color:#9fffbf}
 .btn.beam{border-color:#4fd8ff;color:#bff3ff}
 @media (pointer:coarse){#pad{display:flex}}
+#musBtn{position:absolute;top:44px;right:14px;z-index:4;width:38px;height:38px;border-radius:50%;border:2px solid #7dff9a;background:#05030fcc;color:#c8ffd6;font-size:18px;line-height:1;padding:0;cursor:pointer;touch-action:manipulation}#musBtn.off{opacity:.6;border-color:#776}
 #rot{position:absolute;top:10px;right:10px;z-index:4;display:none;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #7dff9a;background:#05030fcc;color:#c8ffd6;font:700 14px system-ui,sans-serif}
 #sup{position:absolute;inset:0;display:none;overflow:auto;background:#05030fee;padding:16px max(4vw,14px) 28px;box-sizing:border-box;z-index:5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 #sup.open{display:block}
@@ -62,6 +63,7 @@ window.addEventListener('error',function(e){window.__gmErr((e.message||'error')+
 </script>
 <div id="wrap">
   <canvas id="c"></canvas>
+  <button id="musBtn" type="button" aria-label="Music">🎵</button>
   <button id="rot" type="button">↻ Play sideways (full screen)</button>
   <div id="sup" role="dialog" aria-label="Books and support"><div class="in">
     <div class="row" style="justify-content:space-between"><h2>BOOKS &amp; SUPPORT</h2><button class="close" id="supClose">✕ Back to game</button></div>
@@ -418,7 +420,7 @@ function updLevel(jumpP){
   if(K.left){p.vx-=acc;p.face=-1}else if(K.right){p.vx+=acc;p.face=1}else{p.vx*=p.onG?(ice?0.97:0.75):0.93;if(Math.abs(p.vx)<0.1)p.vx=0}
   p.vx=clamp(p.vx,-max,max);p.coy=p.onG?6:p.coy-1;p.buf=jumpP?7:p.buf-1;
   const lg=TH[L.th].lowg?0.56:1;
-  if(p.buf>0&&p.coy>0){p.vy=lg<1?-8.5:-11;p.buf=0;p.coy=0;SFX.jump()}
+  if(p.buf>0&&p.coy>0){p.vy=lg<1?-9:-11.6;p.buf=0;p.coy=0;SFX.jump()}
   p.vy+=((p.vy<0&&!K.jump)?1.1:0.5)*lg;
   const r=moveBody(p);if(r.head)hitBlock(r.head.tx,r.head.ty);
   if(p.inv>0)p.inv--;p.an+=Math.abs(p.vx)*0.18;
@@ -504,16 +506,16 @@ const PROCS={
  wipe:{n:'MEMORY WIPE',ok:['Wiped. Subject will wake in a field, no shoes.','Subject only remembers "a bright light".'],bad:['Partial wipe. Subject will start a UFO YouTube channel.','Wipe failed. Subject is already ringing the paper.']}};
 const FINDINGS=['Brain contents: 40% chips and gravy, 60% football scores.','Subject claims this is "not the first time".','Dangerously high tea levels detected.','Subject asked if we had Wi-Fi.','Subject\'s camera only takes blurry photos. Explains a lot.','Subject offered us a biscuit. Diplomatic relations improved.','Subject tried to sell us double glazing.','Subject has 47 conspiracy theories. 3 are correct.','Subject says the government already knows about us.','Subject wants to know if we come here often.','Subject asked to speak to our manager.','Subject insists the Anunnaki owe him money.'];
 let EX=null;
-function startExam(){EX={subs:abducted.slice(0,4),extra:Math.max(0,abducted.length-4),i:0};newSubject();state='exam';st=0}
+function startExam(){EX={subs:abducted.slice(),extra:0,i:0};newSubject();state='exam';st=0}
 function newSubject(){const s=EX.subs[EX.i];s.id=Math.floor(rnd(100,999));
-  EX.procs=Object.keys(PROCS).filter(k=>k!=='wipe').sort(()=>Math.random()-0.5).slice(0,2).concat(['wipe']);EX.step=0;EX.finding=pick(FINDINGS);newMeter()}
+  EX.procs=[pick(Object.keys(PROCS))];EX.step=0;EX.finding=pick(FINDINGS);newMeter()}
 function newMeter(){const zw=Math.max(0.1,0.24-G.lv*0.01);const c=rnd(0.15+zw/2,0.85-zw/2);EX.zone=[c-zw/2,c+zw/2];EX.t=0;EX.sp=0.035+Math.min(G.lv,10)*0.004+EX.step*0.006;EX.phase='go';EX.needle=0}
 function updExam(actP){EX.t++;
   if(EX.phase==='go'){EX.needle=(Math.sin(EX.t*EX.sp-1.57)+1)/2;
     if(actP&&EX.t>12){const pr=PROCS[EX.procs[EX.step]];EX.ok=EX.needle>=EX.zone[0]&&EX.needle<=EX.zone[1];
       EX.res=pick(EX.ok?pr.ok:pr.bad);if(EX.ok){G.score+=150;G.examOk++;SFX.good()}else SFX.bad();EX.phase='res';EX.t=0}}
-  else if(EX.phase==='res'){if(EX.t>110||(actP&&EX.t>25)){EX.step++;if(EX.step<EX.procs.length)newMeter();else{EX.phase='report';EX.t=0}}}
-  else if(EX.phase==='report'){if(actP&&EX.t>30){EX.i++;if(EX.i<EX.subs.length)newSubject();else nextStage()}}
+  else if(EX.phase==='res'){if(EX.t>75||(actP&&EX.t>25)){EX.step++;if(EX.step<EX.procs.length)newMeter();else if(EX.i<EX.subs.length-1){EX.i++;newSubject()}else{EX.phase='report';EX.t=0}}}
+  else if(EX.phase==='report'){if(actP&&EX.t>30)nextStage()}
   updParts();
 }
 
@@ -569,7 +571,7 @@ function step(){frame++;st++;
     case 'level':updLevel(jumpP);break;
     case 'dead':updParts();if(st>100){if(G.lives>0){Object.assign(G,{score:snap.score,cows:snap.cows,humans:snap.humans,e115:snap.e115,examOk:snap.examOk});const ab=JSON.parse(JSON.stringify(snap.ab));startLevel(G.cp);abducted=ab;writeSave()}else{state='over';st=0;saveHi()}}break;
     case 'clear':updParts();if(st>110)afterLevel();break;
-    case 'exam':updExam(actP);break;
+    case 'exam':if(K.beam&&!prevK.beam){nextStage();break}updExam(actP);break;
     case 'warp':updWarp(act);break;
     default:if(actP&&st>60){state='title';st=0;sel=0;SAVE=LS.get('gm_save',null)}
   }
@@ -811,7 +813,7 @@ function drawExam(){const s=EX.subs[EX.i];
   if(EX.phase!=='report'){const pr=PROCS[EX.procs[EX.step]];txt(pr.n,W/2,78,16,'#fff');txt('STEP '+(EX.step+1)+' OF '+EX.procs.length,W/2,100,7,'#9ab')}
   if(EX.phase==='go'){const mx=200,mw=400,my=380;ctx.fillStyle='#111';ctx.fillRect(mx,my,mw,24);ctx.fillStyle='#ff4d6d55';ctx.fillRect(mx,my,mw,24);
     ctx.fillStyle='#3fdc6a';ctx.fillRect(mx+EX.zone[0]*mw,my,(EX.zone[1]-EX.zone[0])*mw,24);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(mx,my,mw,24);
-    ctx.fillStyle='#fff';ctx.fillRect(mx+EX.needle*mw-2,my-8,4,40);txt('TAP / SPACE IN THE GREEN!',W/2,425,9,'#ffd166')}
+    ctx.fillStyle='#fff';ctx.fillRect(mx+EX.needle*mw-2,my-8,4,40);txt('TAP / SPACE IN THE GREEN!   BEAM = SKIP EXAM',W/2,425,8,'#ffd166')}
   if(EX.phase==='res'){ctx.fillStyle='rgba(0,0,0,.7)';rr(ctx,90,360,620,70,10);ctx.fill();txt(EX.ok?'SUCCESS! +150':'OOPS!',W/2,378,12,EX.ok?'#7dff9a':'#ff7070');wrapTxt(EX.res,W/2,404,580,8,'#fff',16)}
   if(EX.phase==='report'){ctx.fillStyle='#e9e4d0';rr(ctx,150,90,500,300,10);ctx.fill();ctx.fillStyle='#8a6a40';ctx.fillRect(360,80,80,22);
     ctx.fillStyle='#2a2a2a';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('LAB REPORT: SUBJECT #'+s.id,W/2,130);
@@ -876,6 +878,88 @@ let last=performance.now(),acc=0;
 function loop(now){acc+=Math.min(100,now-last);last=now;while(acc>=1000/60){step();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+// ===== MUSIC: procedural soundtrack, one tune per level, mood per world =====
+const MUS=(function(){
+  const MOODS={
+    farm:{bpm:118,scale:[0,2,4,5,7,9,11],prog:[0,3,4,0, 0,5,3,4],lead:'square',arp:1,swing:0.08,drum:'bouncy',root:48},
+    myst:{bpm:96,scale:[0,2,3,5,7,8,10],prog:[0,5,3,4, 0,5,6,4],lead:'theremin',arp:0,swing:0,drum:'slow',root:45},
+    anc:{bpm:104,scale:[0,1,4,5,7,8,10],prog:[0,1,0,6, 0,1,4,0],lead:'sawpad',arp:1,swing:0,drum:'tribal',root:50},
+    space:{bpm:88,scale:[0,2,4,7,9,11,14],prog:[0,5,3,4, 0,2,5,4],lead:'sine',arp:2,swing:0,drum:'soft',root:43},
+    boss:{bpm:150,scale:[0,2,3,5,7,8,11],prog:[0,0,5,4, 0,0,6,4],lead:'square',arp:1,swing:0,drum:'drive',root:40}
+  };
+  const MAP={0:'farm',4:'farm',14:'farm',15:'farm',1:'myst',3:'myst',6:'myst',7:'myst',10:'myst',16:'myst',22:'myst',26:'myst',
+    2:'anc',5:'anc',19:'anc',20:'anc',27:'anc',13:'boss',21:'boss',29:'boss'};
+  let on=true;try{const v=localStorage.getItem('gm_music');if(v==='0')on=false}catch(e){}
+  let master=null,noiseBuf=null,timer=null,song=null,nextT=0,step=0,curLv=-1,playing=false;
+  function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  function mtof(m){return 440*Math.pow(2,(m-69)/12)}
+  function build(lv){
+    const mood=MOODS[MAP[lv]||'space'],r=rng(lv*7919+13),sc=mood.scale,deg=(d)=>{const o=Math.floor(d/sc.length),i=((d%sc.length)+sc.length)%sc.length;return sc[i]+12*o};
+    const root=mood.root+[0,2,-3,5,-2,3][lv%6];
+    const mel=[];// 8 bars x 16 steps; motif A (bars 0-3) repeated with variation in bars 4-7
+    let cur=7+Math.floor(r()*3);
+    for(let b=0;b<4;b++){const ch=mood.prog[b];for(let s=0;s<16;s++){let n=null;
+      const strong=s%4===0,p=strong?0.85:(s%2===0?0.5:0.22);
+      if(r()<p){const tgt=ch+[0,2,4][Math.floor(r()*3)]+7;cur+=Math.sign(tgt-cur)*(r()<0.6?1:2)+(r()<0.15?(r()<0.5?3:-3):0);cur=Math.max(3,Math.min(15,cur));n=cur}
+      mel.push(n)}}
+    for(let i=0;i<64;i++){const n=mel[i];mel.push(i>=48&&n!=null&&r()<0.5?Math.max(3,n+(r()<0.5?1:-2)):n)}
+    return {mood,root,deg,mel,spb:60/mood.bpm/4};
+  }
+  function ensure(){if(typeof AC==='undefined'||!AC)return false;
+    if(!master){master=AC.createGain();master.gain.value=0;master.connect(AC.destination);
+      noiseBuf=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    return true}
+  function osc(type,f,t,d,v,opt){const o=AC.createOscillator(),g=AC.createGain();opt=opt||{};
+    if(type==='theremin'||type==='sawpad'){o.type=type==='theremin'?'sine':'sawtooth'}else o.type=type;
+    o.frequency.setValueAtTime(f,t);
+    if(type==='theremin'){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.5;lg.gain.value=f*0.025;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+0.1);if(opt.glide)o.frequency.setValueAtTime(opt.glide,t),o.frequency.exponentialRampToValueAtTime(f,t+0.06)}
+    let out=g;if(type==='sawpad'){const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1400;o.connect(fl);fl.connect(g)}else o.connect(g);
+    const a=opt.a||0.008;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    out.connect(master);o.start(t);o.stop(t+d+0.05)}
+  function noise(t,d,v,ft,ff){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;f.type=ft;f.frequency.value=ff;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+d+0.02)}
+  function kick(t,v){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.22)}
+  function drums(kind,s,t){const b=s%16;
+    if(kind==='bouncy'){if(b%8===0)kick(t,0.5);if(b%8===4)noise(t,0.12,0.18,'bandpass',1800);if(b%2===0)noise(t,0.03,0.05,'highpass',7000)}
+    else if(kind==='slow'){if(b===0||b===10)kick(t,0.45);if(b===8)noise(t,0.25,0.12,'bandpass',1200);if(b%4===2)noise(t,0.05,0.04,'highpass',8000)}
+    else if(kind==='tribal'){if(b===0||b===3||b===6||b===8||b===11)kick(t,b%8===0?0.5:0.3);if(b===4||b===12)noise(t,0.1,0.14,'bandpass',900);if(b%2===1)noise(t,0.02,0.03,'highpass',9000)}
+    else if(kind==='soft'){if(b===0)kick(t,0.3);if(b%4===2)noise(t,0.04,0.03,'highpass',9000)}
+    else if(kind==='drive'){if(b%4===0)kick(t,0.55);if(b%8===4)noise(t,0.14,0.22,'bandpass',2000);noise(t,0.025,b%2?0.03:0.06,'highpass',7500)}}
+  function sched(t,s){const S=song,M=S.mood,bar=Math.floor(s/16)%8,b=s%16,ch=M.prog[bar];
+    // bass
+    const bp=M.drum==='drive'?(b%2===0):(M.drum==='bouncy'?(b%4===0||b===6||b===14):(b%8===0||b===12));
+    if(bp){const n=S.root-12+S.deg(ch)+(M.drum==='bouncy'&&b%8===4?7:0);osc('triangle',mtof(n),t,S.spb*(M.drum==='drive'?1.6:3),0.22)}
+    // pad on bar start (space/myst)
+    if(b===0&&(M.lead==='sine'||M.lead==='theremin'||M.lead==='sawpad')){[0,2,4].forEach(k=>osc(M.lead==='sawpad'?'sawpad':'sine',mtof(S.root+S.deg(ch+k)),t,S.spb*15,0.035,{a:0.3}))}
+    // arp
+    if(M.arp===1&&b%2===1){const k=[0,2,4,2][(b>>1)%4];osc('square',mtof(S.root+12+S.deg(ch+k)),t,S.spb*0.9,0.025)}
+    if(M.arp===2&&b%3===0){const k=[0,2,4,6,4,2][(s/3|0)%6];osc('sine',mtof(S.root+24+S.deg(ch+k)),t,S.spb*2.5,0.04)}
+    // lead
+    const n=S.mel[s%128];if(n!=null){let len=1;while(len<4&&S.mel[(s+len)%128]==null)len++;
+      const lt=M.lead==='sawpad'?'square':M.lead;osc(lt,mtof(S.root+12+S.deg(n)),t,S.spb*len*0.95,lt==='square'?0.05:0.09,{glide:lt==='theremin'?mtof(S.root+11+S.deg(n)):0})}
+    drums(M.drum,s,t)}
+  function tick(){if(!playing||!AC)return;const ahead=AC.currentTime+0.15;
+    while(nextT<ahead){const sw=(song.mood.swing&&step%2===1)?song.spb*song.mood.swing*2:0;sched(nextT+sw,step);nextT+=song.spb;step++}}
+  function want(){return on&&typeof state!=='undefined'&&(state==='level'||state==='exam'||state==='warp'||state==='intro'||state==='clear'||state==='dead')}
+  function update(){if(!ensure())return;const w=want(),lv=(typeof G!=='undefined'&&G.lv!=null)?G.lv:0;
+    if(w&&(!playing||lv!==curLv)){if(lv!==curLv||!song){song=build(lv);curLv=lv;step=0}playing=true;nextT=Math.max(nextT,AC.currentTime+0.05);
+      master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(state==='level'?0.55:0.35,AC.currentTime,0.3);if(!timer)timer=setInterval(tick,25)}
+    else if(w&&playing){master.gain.setTargetAtTime(state==='level'?0.55:0.35,AC.currentTime,0.3)}
+    else if(!w&&playing){playing=false;master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(0,AC.currentTime,0.08);if(timer){clearInterval(timer);timer=null}}}
+  function setOn(v){on=v;try{localStorage.setItem('gm_music',v?'1':'0')}catch(e){}btn();update()}
+  function btn(){const b=document.getElementById('musBtn');if(b){b.textContent=on?'🎵':'🔇';b.setAttribute('aria-label',on?'Music on (tap to turn off)':'Music off (tap to turn on)');b.classList.toggle('off',!on)}}
+  setInterval(update,200);
+  return {toggle(){if(typeof initAudio==='function')initAudio();setOn(!on)},isOn:()=>on,update,btn,_song:()=>song,_playing:()=>playing,_ac:()=>(typeof AC!=='undefined'&&AC)?AC.state:null,_init:()=>{if(typeof initAudio==='function')initAudio()}};
+})();
+(function(){const b=document.getElementById('musBtn');if(!b)return;MUS.btn();
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});
+  b.addEventListener('click',e=>{e.stopPropagation();MUS.toggle()});
+  addEventListener('keydown',e=>{if(e.code==='KeyN')MUS.toggle()})})();
+window.MUS=MUS;
+
+
+window.__gm2={get state(){return state},set state(v){state=v},G,startLevel:c=>startLevel(c)};
 }
 </script>
 </body>
